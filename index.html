@@ -2900,7 +2900,8 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
         });
       }
       btn.addEventListener('click', () => {
-        if (href) { window.location.href = href; return; }
+        // external project: open in a new tab so this site stays open behind it
+        if (href) { window.open(href, '_blank', 'noopener'); return; }
         if (target) goTo(target);
         document.body.classList.toggle('on-motion-project', target === 'project');
       });
