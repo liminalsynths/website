@@ -333,6 +333,8 @@ body, .page, .clickable, button, a, img { cursor: none; }
             grid-template-rows: repeat(2, 1fr);
             background: transparent;
         }
+        /* three-line menu: rows split between the lines of graphic-motion-objects.svg */
+        .menu-hotspots.menu-hotspots-3{ grid-template-rows: 34fr 26fr 40fr; }
         #identity .identity-links{
             opacity: 1;
             pointer-events: auto;
@@ -1730,10 +1732,11 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
 
         <div class="center-screen">
         <div class="menu-swap">
-            <img id="menuSvg" src="svg/graphic-motion.svg" alt="menu" draggable="false"/>
-            <div class="menu-hotspots" aria-label="menu hotspots">
-                <button class="menu-hotspot" data-src="svg/graphic-motion-g.svg" data-target="poster" aria-label="graphic"></button>
-                <button class="menu-hotspot" data-src="svg/graphic-motion-m.svg" data-target="project" aria-label="motion"></button>
+            <img id="menuSvg" src="svg/graphic-motion-objects.svg" alt="menu" draggable="false"/>
+            <div class="menu-hotspots menu-hotspots-3" aria-label="menu hotspots">
+                <button class="menu-hotspot" data-src="svg/graphic-motion-objects-g.svg" data-target="poster" aria-label="graphic"></button>
+                <button class="menu-hotspot" data-src="svg/graphic-motion-objects-m.svg" data-target="project" aria-label="motion"></button>
+                <button class="menu-hotspot" data-src="svg/graphic-motion-objects-o.svg" data-href="https://liminalsynths.github.io/oboro/#" aria-label="objects"></button>
             </div>
         </div>
     </div>
@@ -2881,11 +2884,12 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
     const btns = document.querySelectorAll('.menu-hotspot');
     if (!menuSvg || !btns.length) return;
 
-    const originalSrc = menuSvg.getAttribute('src') || 'svg/graphic-motion.svg';
+    const originalSrc = menuSvg.getAttribute('src') || 'svg/graphic-motion-objects.svg';
 
     btns.forEach(btn => {
       const hoverSrc = btn.getAttribute('data-src');
       const target = btn.getAttribute('data-target');
+      const href = btn.getAttribute('data-href');
 
       if (!isTouch) {
         btn.addEventListener('mouseenter', () => {
@@ -2896,6 +2900,7 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
         });
       }
       btn.addEventListener('click', () => {
+        if (href) { window.location.href = href; return; }
         if (target) goTo(target);
         document.body.classList.toggle('on-motion-project', target === 'project');
       });
