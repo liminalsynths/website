@@ -71,9 +71,8 @@ body, .page, .clickable, button, a, img { cursor: none; }
         /* 目錄選項反藍效果 */
         .menu-item:hover { background-color: #0000FF; color: white; padding: 0 10px; }
 
-        /* 作品牆撥動效果：預設只做輕微 hover，真正的撥動在 JS 針對單張圖片 */
-        .floating-img { transition: transform 0.18s ease-out; cursor: pointer; position: absolute; will-change: transform; }
-        .floating-img:hover { z-index: 50; }
+        /* 作品牆：像塔羅牌平放在桌上，滑鼠撥動才會移動／轉動（物理在 JS initPosterInteraction） */
+        .floating-img { cursor: pointer; position: absolute; will-change: transform; -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
         #poster .pp-black-bg { background: #000000; }
 
         /* Poster layouts */
@@ -805,13 +804,16 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
     font-size: 17px;
     line-height: 1.22;
   }
+  /* match the motion pages: 17px year/type, small 10px description */
   #detail #detailDesc{
-    font-size: 14px;
-    line-height: 1.32;
+    font-size: 10px;
+    line-height: 1.35;
+    margin-top: 8px;
   }
   #detail #detailExtra{
-    font-size: 14px;
-    line-height: 1.32;
+    font-size: 10px;
+    line-height: 1.35;
+    margin-top: 8px;
   }
   #detail .detail-title-wrap.detail-copy-group{
     transform-origin: top left;
@@ -1003,6 +1005,32 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
   -webkit-overflow-scrolling: touch;
 }
 .md-page .meta-text { color: #fff; }
+@media (min-width: 769px) {
+  /* black & white works: add .md-bw to the page and the info text inverts against whatever is
+     behind it (black on white, white on black). Desktop overlay only; mobile shows it on black.
+     The overlay must not form its own stacking context, or the text can't blend with the video,
+     so the fade moves from the overlay to its children. */
+  .md-page.md-bw .md-overlay-info,
+  .md-page.md-bw .md-overlay-info.md-hidden { z-index: auto; opacity: 1; }
+  .md-bw .md-title-area,
+  .md-bw .md-meta-area {
+    z-index: 10;
+    transition: opacity 0.7s ease, visibility 0s;
+  }
+  .md-bw .md-meta-area { mix-blend-mode: difference; }
+  /* visibility off once faded, so nothing is blending over the film while it plays */
+  .md-bw .md-hidden .md-title-area,
+  .md-bw .md-hidden .md-meta-area {
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.7s ease, visibility 0s 0.7s;
+  }
+  /* the motion videos are 16:9 and get letterboxed top/bottom on taller windows, which lifts
+     the Vimeo controls; keep the info 80px above the bottom edge of the picture, not the window */
+  .md-page .md-meta-area {
+    bottom: max(80px, calc((100vh - 56.25vw) / 2 + 80px));
+    bottom: max(80px, calc((100dvh - 56.25vw) / 2 + 80px));
+  }
+}
 .md-page .small-title { color: #fff; }
 
 /* Back arrow: fixed above everything, fades with overlay */
@@ -1206,7 +1234,12 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
   overflow: hidden;
   /* hero (20.8912%) hidden; shift inner up so content starts at 0.
      new content ends at ~(96-20.89)% × 283.6229vw ≈ 213vw */
-  height: 231vw;
+  height: calc(231vw + 60px);
+  /* 60px of headroom above the top row (cards stay in place) so the entrance
+     overshoot and hover zoom aren't clipped */
+  box-sizing: border-box;
+  padding-top: 60px;
+  margin-top: -60px;
 }
 .applied-layout {
   position: relative;
@@ -1262,6 +1295,18 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
           height: 100%;
           border: none;
           display: block;
+        }
+        /* cover image shows until the Vimeo player is ready, so cards are never black */
+        .video-embed-wrap {
+          background-size: cover;
+          background-position: center;
+        }
+        .video-embed-wrap iframe.video-pending {
+          opacity: 0;
+        }
+        .video-embed-wrap iframe.video-ready {
+          opacity: 1;
+          transition: opacity 0.35s ease;
         }
         .banner-mockup-item {
           width: calc(25% - 0.45vw);
@@ -1335,7 +1380,7 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
   .applied-topbar-meta {
     display: none !important;
   }
-  .applied-clip-wrap { height: auto; overflow: visible; }
+  .applied-clip-wrap { height: auto; overflow: visible; padding-top: 0; margin-top: 0; }
   .banner-mockup-item { width: 100% !important; }
   .banner-grid { flex-direction: column; gap: 3vw; padding: 4vw; }
   .video-grid-item { flex-direction: column; gap: 3vw; }
@@ -1379,9 +1424,11 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
   /* --- Banner rotation for sirius & thread --- */
   #project-banner-anka,
   #project-banner-sirius,
-  #project-banner-thread { filter: brightness(0.5); }
+  #project-banner-thread,
+  #project-banner-sisyphus { filter: brightness(0.5); }
   #project-banner-sirius,
-  #project-banner-thread {
+  #project-banner-thread,
+  #project-banner-sisyphus {
     inset: auto;
     width: 100vh;
     height: 100vw;
@@ -1405,6 +1452,7 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
   #project [data-banner="anka"]   .project-logo { height: 86px !important; }
   #project [data-banner="sirius"] .project-logo { height: 27px !important; }
   #project [data-banner="thread"] .project-logo { height: 86px !important; }
+  #project [data-banner="sisyphus"] .project-logo { height: 58px !important; }
 
   /* --- Detail: back arrow matches other pages --- */
   .md-page .back-arrow {
@@ -1488,7 +1536,7 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
   display: flex;
   flex-direction: row;
   align-items: flex-start;
-  gap: 52px;
+  gap: 32px;
 }
 .applied-tab-item svg {
   height: 25px;
@@ -1536,6 +1584,31 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
   line-height: 1.5;
   color: #140305;
   max-width: 230px;
+}
+/* 1935-4186 image band: 4-per-row desktop, 4-per-row mobile */
+.assets-band {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1vw;
+  padding: 0 2.7083% 2vw;
+  margin-top: -1.5vw;
+}
+.assets-band img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 17px;
+}
+@media (max-width: 768px) {
+  .assets-band {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    padding: 0 4px 4px;
+    margin-top: 0;
+  }
+  .assets-band img {
+    border-radius: 8px;
+  }
 }
 /* back arrow: restore original fixed position (same as all other pages) */
 #applied .back-arrow {
@@ -1903,21 +1976,27 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
         <div id="project-banner-anka"   class="project-banner" style="background-image:url('images/motion/banners/anka.jpg');"></div>
         <div id="project-banner-sirius" class="project-banner" style="background-image:url('images/motion/banners/sirius.png');"></div>
         <div id="project-banner-thread" class="project-banner" style="background-image:url('images/motion/banners/thread.png');"></div>
+        <div id="project-banner-sisyphus" class="project-banner" style="background:#000;"></div>
         <div id="project-logos" style="position:absolute; inset:0; z-index:2;">
-            <div class="project-logo-wrap" style="position:absolute; top:50%; left:calc(50% + 45px); transform:translate(-50%,-50%);" data-banner="anka">
+            <div class="project-logo-wrap" style="position:absolute; top:50%; left:calc(50% - 111px); transform:translate(-50%,-50%);" data-banner="anka">
                 <img src="images/motion/logos/anka.png" alt="anka" class="clickable project-logo"
                      style="height:144px; object-fit:contain; display:block;"
                      onclick="goTo('motion-anka')">
             </div>
-            <div class="project-logo-wrap" style="position:absolute; top:50%; right:calc(50% + 128px); transform:translateY(-50%);" data-banner="sirius">
+            <div class="project-logo-wrap" style="position:absolute; top:50%; right:calc(50% + 284px); transform:translateY(-50%);" data-banner="sirius">
                 <img src="images/motion/logos/sirius.png" alt="sirius" class="clickable project-logo"
                      style="height:45px; object-fit:contain; display:block;"
                      onclick="goTo('motion-sirius')">
             </div>
-            <div class="project-logo-wrap" style="position:absolute; top:50%; left:calc(50% + 218px); transform:translateY(-50%);" data-banner="thread">
+            <div class="project-logo-wrap" style="position:absolute; top:50%; left:calc(50% + 62px); transform:translateY(-50%);" data-banner="thread">
                 <img src="images/motion/logos/thread.png" alt="thread" class="clickable project-logo"
                      style="height:144px; object-fit:contain; display:block;"
                      onclick="goTo('motion-thread')">
+            </div>
+            <div class="project-logo-wrap" style="position:absolute; top:50%; left:calc(50% + 234px); transform:translateY(-50%);" data-banner="sisyphus">
+                <img src="svg/sisyphus-white.svg" alt="sisyphus" class="clickable project-logo"
+                     style="height:96px; object-fit:contain; display:block;"
+                     onclick="goTo('motion-sisyphus')">
             </div>
         </div>
     </div>
@@ -2046,6 +2125,25 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
     </div>
 
 
+    <!-- motion: sisyphus -->
+    <div id="motion-sisyphus" class="page md-page md-bw">
+        <div class="back-arrow clickable" onclick="goTo('project')"><img src="svg/back-arrow.svg" alt="back" class="back-icon" style="filter:invert(1);"></div>
+        <div class="md-overlay-info" id="sisyphusOverlay">
+            <div class="md-title-area">
+                <div class="small-title work-title md-title" data-title="sisyphus">sisyphus</div>
+            </div>
+            <div class="md-meta-area">
+                <div class="meta-text md-meta-year">2022</div>
+                <div class="meta-text md-meta-type">animated short film</div>
+                <div class="meta-text md-desc">a 2 minute animated short retelling the myth of sisyphus.</div>
+            </div>
+        </div>
+        <div class="md-video-section">
+            <iframe class="md-video-full" id="vimeo-sisyphus" src="https://player.vimeo.com/video/1237495990?title=0&byline=0&portrait=0" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+        </div>
+    </div>
+
+
     <div id="applied" class="page" style="background:#f2f2f2; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch;">
         <div class="applied-topbar">
             <div class="applied-tabs">
@@ -2099,16 +2197,16 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
                 <img src="images/meitu-works/choose_your_floor.jpg" class="applied-px-img" data-category="assets" loading="lazy" style="left:20.6250%;top:64.7867%;width:17.0139%;height:8.9859%;">
                 <img src="images/meitu-works/67c51de35bf3a9474.png" class="applied-px-img" data-category="assets" loading="lazy" style="left:38.5417%;top:55.5315%;width:17.0139%;height:8.9859%;">
                 <!-- last 10: 5 per row (255×255px each, ~21px gap) -->
-                <img src="images/meitu-works/%E5%B0%81%E9%9D%A2%E5%9C%96.jpg" class="applied-px-img" data-category="assets" loading="lazy" style="left:2.7083%;top:74.0450%;width:17.7083%;height:6.2439%;" data-lightbox-src="svg/stickers/新增包含項目的檔案夾/新增包含項目的檔案夾/s37.png">
-                <img src="images/meitu-works/%E5%B0%81%E9%9D%A2%E5%9C%96_9.jpg" class="applied-px-img" data-category="assets" loading="lazy" style="left:21.8750%;top:74.0450%;width:17.7083%;height:6.2439%;" data-lightbox-src="svg/stickers/新增包含項目的檔案夾/新增包含項目的檔案夾/s36.png">
-                <img src="images/meitu-works/%E5%B0%81%E9%9D%A2%E5%9C%96_1.jpg" class="applied-px-img" data-category="assets" loading="lazy" style="left:41.0417%;top:74.0450%;width:17.7083%;height:6.2439%;" data-lightbox-src="svg/stickers/新增包含項目的檔案夾/新增包含項目的檔案夾/s38.png">
-                <img src="images/meitu-works/%E5%B0%81%E9%9D%A2%E5%9C%96_6.jpg" class="applied-px-img" data-category="assets" loading="lazy" style="left:60.2083%;top:74.0450%;width:17.7083%;height:6.2439%;" data-lightbox-src="svg/stickers/新增包含項目的檔案夾/新增包含項目的檔案夾/s34.png">
-                <img src="images/meitu-works/%E5%B0%81%E9%9D%A2%E5%9C%96_4.jpg" class="applied-px-img" data-category="assets" loading="lazy" style="left:79.3750%;top:74.0450%;width:17.7083%;height:6.2439%;" data-lightbox-src="svg/stickers/新增包含項目的檔案夾/新增包含項目的檔案夾/s33.png">
-                <img src="images/meitu-works/%E5%B0%81%E9%9D%A2%E5%9C%96_3.jpg" class="applied-px-img" data-category="assets" loading="lazy" style="left:2.7083%;top:80.8148%;width:17.7083%;height:6.2439%;" data-lightbox-src="svg/stickers/新增包含項目的檔案夾/新增包含項目的檔案夾/s39.png">
-                <img src="images/meitu-works/%E5%B0%81%E9%9D%A2%E5%9C%96_5.jpg" class="applied-px-img" data-category="assets" loading="lazy" style="left:21.8750%;top:80.8148%;width:17.7083%;height:6.2439%;" data-lightbox-src="svg/stickers/新增包含項目的檔案夾/新增包含項目的檔案夾/s31.png">
-                <img src="images/meitu-works/%E5%B0%81%E9%9D%A2%E5%9C%96_8.jpg" class="applied-px-img" data-category="assets" loading="lazy" style="left:41.0417%;top:80.8148%;width:17.7083%;height:6.2439%;" data-lightbox-src="svg/stickers/新增包含項目的檔案夾/新增包含項目的檔案夾/s32.png">
-                <img src="images/meitu-works/%E5%B0%81%E9%9D%A2%E5%9C%96_7.jpg" class="applied-px-img" data-category="assets" loading="lazy" style="left:60.2083%;top:80.8148%;width:17.7083%;height:6.2439%;" data-lightbox-src="svg/stickers/新增包含項目的檔案夾/新增包含項目的檔案夾/s35.png">
-                <img src="images/meitu-works/%E5%B0%81%E9%9D%A2%E5%9C%96_2.jpg" class="applied-px-img" data-category="assets" loading="lazy" style="left:79.3750%;top:80.8148%;width:17.7083%;height:6.2439%;" data-lightbox-src="svg/stickers/新增包含項目的檔案夾/新增包含項目的檔案夾/s30.png">
+                <img src="images/meitu-works/%E5%B0%81%E9%9D%A2%E5%9C%96.jpg" class="applied-px-img" data-category="assets" loading="lazy" style="left:2.7083%;top:74.0450%;width:17.7083%;height:6.2439%;" data-lightbox-src="svg/stickers/新增包含項目的檔案夾/新增包含項目的檔案夾/s37.png" data-lightbox-desktop="svg/stickers/s37.svg">
+                <img src="images/meitu-works/%E5%B0%81%E9%9D%A2%E5%9C%96_9.jpg" class="applied-px-img" data-category="assets" loading="lazy" style="left:21.8750%;top:74.0450%;width:17.7083%;height:6.2439%;" data-lightbox-src="svg/stickers/新增包含項目的檔案夾/新增包含項目的檔案夾/s36.png" data-lightbox-desktop="svg/stickers/s36.svg">
+                <img src="images/meitu-works/%E5%B0%81%E9%9D%A2%E5%9C%96_1.jpg" class="applied-px-img" data-category="assets" loading="lazy" style="left:41.0417%;top:74.0450%;width:17.7083%;height:6.2439%;" data-lightbox-src="svg/stickers/新增包含項目的檔案夾/新增包含項目的檔案夾/s38.png" data-lightbox-desktop="svg/stickers/s38.svg">
+                <img src="images/meitu-works/%E5%B0%81%E9%9D%A2%E5%9C%96_6.jpg" class="applied-px-img" data-category="assets" loading="lazy" style="left:60.2083%;top:74.0450%;width:17.7083%;height:6.2439%;" data-lightbox-src="svg/stickers/新增包含項目的檔案夾/新增包含項目的檔案夾/s34.png" data-lightbox-desktop="svg/stickers/s34.svg">
+                <img src="images/meitu-works/%E5%B0%81%E9%9D%A2%E5%9C%96_4.jpg" class="applied-px-img" data-category="assets" loading="lazy" style="left:79.3750%;top:74.0450%;width:17.7083%;height:6.2439%;" data-lightbox-src="svg/stickers/新增包含項目的檔案夾/新增包含項目的檔案夾/s33.png" data-lightbox-desktop="svg/stickers/s33.svg">
+                <img src="images/meitu-works/%E5%B0%81%E9%9D%A2%E5%9C%96_3.jpg" class="applied-px-img" data-category="assets" loading="lazy" style="left:2.7083%;top:80.8148%;width:17.7083%;height:6.2439%;" data-lightbox-src="svg/stickers/新增包含項目的檔案夾/新增包含項目的檔案夾/s39.png" data-lightbox-desktop="svg/stickers/s39.svg">
+                <img src="images/meitu-works/%E5%B0%81%E9%9D%A2%E5%9C%96_5.jpg" class="applied-px-img" data-category="assets" loading="lazy" style="left:21.8750%;top:80.8148%;width:17.7083%;height:6.2439%;" data-lightbox-src="svg/stickers/新增包含項目的檔案夾/新增包含項目的檔案夾/s31.png" data-lightbox-desktop="svg/stickers/s31.svg">
+                <img src="images/meitu-works/%E5%B0%81%E9%9D%A2%E5%9C%96_8.jpg" class="applied-px-img" data-category="assets" loading="lazy" style="left:41.0417%;top:80.8148%;width:17.7083%;height:6.2439%;" data-lightbox-src="svg/stickers/新增包含項目的檔案夾/新增包含項目的檔案夾/s32.png" data-lightbox-desktop="svg/stickers/s32.svg">
+                <img src="images/meitu-works/%E5%B0%81%E9%9D%A2%E5%9C%96_7.jpg" class="applied-px-img" data-category="assets" loading="lazy" style="left:60.2083%;top:80.8148%;width:17.7083%;height:6.2439%;" data-lightbox-src="svg/stickers/新增包含項目的檔案夾/新增包含項目的檔案夾/s35.png" data-lightbox-desktop="svg/stickers/s35.svg">
+                <img src="images/meitu-works/%E5%B0%81%E9%9D%A2%E5%9C%96_2.jpg" class="applied-px-img" data-category="assets" loading="lazy" style="left:79.3750%;top:80.8148%;width:17.7083%;height:6.2439%;" data-lightbox-src="svg/stickers/新增包含項目的檔案夾/新增包含項目的檔案夾/s30.png" data-lightbox-desktop="svg/stickers/s30.svg">
                 <img src="images/meitu-works/1029%204201029_420.jpg" class="applied-px-img banner-landscape" data-category="assets" loading="lazy" style="left:2.7083%;top:87.5%;width:46.55%;height:6.70%;">
                 <img src="images/meitu-works/1200%20490-21029_420.jpg" class="applied-px-img banner-landscape" data-category="assets" loading="lazy" style="left:50.749%;top:87.5%;width:46.55%;height:6.70%;">
                 <img src="images/meitu-works/banner.jpg" class="applied-px-img banner-landscape" data-category="assets" loading="lazy" style="left:2.7083%;top:94.726%;width:46.55%;height:6.70%;">
@@ -2116,6 +2214,16 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
             </div>
         </div>
         </div><!-- /.applied-clip-wrap -->
+        <div class="assets-band" id="assetsBand">
+          <img src="1935%204186/a.jpg" loading="lazy">
+          <img src="1935%204186/b.jpg" loading="lazy">
+          <img src="1935%204186/c.jpg" loading="lazy">
+          <img src="1935%204186/d.jpg" loading="lazy">
+          <img src="1935%204186/f.jpg" loading="lazy">
+          <img src="1935%204186/g.jpg" loading="lazy">
+          <img src="1935%204186/h.jpg" loading="lazy">
+          <img src="1935%204186/i.jpg" loading="lazy">
+        </div>
         <div class="banner-grid" id="bannerGrid">
 <!-- 美顏 -->
 <div class="banner-mockup-item"><div class="mockup-card-inner"><img class="banner-user-img meiyan" src="images/meitu-works/inapp/美顏/首頁背景 9.jpg" loading="lazy"><img class="mockup-frame-svg" src="images/meitu-works/inapp/mockup.svg" alt=""></div></div>
@@ -2172,6 +2280,10 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
   const TYPE_CURSOR_HOLD = 24;
   const TYPE_STREAM_TICK = 10;
   const TYPE_STREAM_STEP_CHARS = 2;
+  // landing / identity copy: visible characters per tick (10 ms)
+  const TYPE_BIO_STEP_CHARS = 3;
+  const TYPE_CONCEPT_STEP_CHARS = 2;
+  const TYPE_CONTACT_STEP_CHARS = 1;
   const typeOriginalText = new Map();
   const activeTypeTimers = new Map();
   const activeTypeCursorTimers = new Map();
@@ -2262,7 +2374,7 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
       return targets;
     };
 
-    const startStream = (targets, onComplete) => {
+    const startStream = (targets, onComplete, stepChars = TYPE_STREAM_STEP_CHARS, visiblePacing = false) => {
       const stream = [];
       targets.forEach((textNode) => {
         const source = typeOriginalText.get(textNode) || '';
@@ -2278,15 +2390,34 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
 
       const step = () => {
         if (blockIndex >= stream.length) { if (onComplete) onComplete(); return; }
-        let remain = TYPE_STREAM_STEP_CHARS;
+        let remain = stepChars;
         while (remain > 0 && blockIndex < stream.length) {
           const block = stream[blockIndex];
           const left = block.text.length - charIndex;
-          const add = Math.min(remain, left);
-          charIndex += add;
+          if (visiblePacing) {
+            // advance by what is visible. Indentation and line breaks render as nothing,
+            // so they cost nothing; a space between words costs one character like any other.
+            const text = block.text;
+            while (remain > 0 && charIndex < text.length) {
+              if (/\s/.test(text[charIndex])) {
+                const runStart = charIndex;
+                while (charIndex < text.length && /\s/.test(text[charIndex])) charIndex += 1;
+                const between = text.slice(0, runStart).trim() !== '' && charIndex < text.length;
+                if (between) remain -= 1;
+              } else {
+                charIndex += 1;
+                remain -= 1;
+              }
+            }
+            // trailing indentation of this line is invisible too
+            if (!text.slice(charIndex).trim()) charIndex = text.length;
+          } else {
+            const add = Math.min(remain, left);
+            charIndex += add;
+            remain -= add;
+          }
           const done = charIndex >= block.text.length;
           block.node.nodeValue = done ? block.text : `${block.text.slice(0, charIndex)}|`;
-          remain -= add;
           if (done) {
             blockIndex += 1;
             charIndex = 0;
@@ -2308,9 +2439,9 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
       const conceptTargets = collectTargets(pageEl.querySelector('.landing-footer-concept'));
       const bioTargets     = collectTargets(pageEl.querySelector('.landing-footer-bio'));
       const contactTargets = collectTargets(pageEl.querySelector('.landing-footer-contact'));
-      startStream(conceptTargets);
-      startStream(bioTargets);
-      startStream(contactTargets);
+      startStream(conceptTargets, null, TYPE_CONCEPT_STEP_CHARS, true);
+      startStream(bioTargets, null, TYPE_BIO_STEP_CHARS, true);
+      startStream(contactTargets, null, TYPE_CONTACT_STEP_CHARS, true);
       return;
     }
 
@@ -2324,9 +2455,9 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
       const headTargets = collectTargets(pageEl.querySelector('.identity-desktop-head'));
       const bioTargets = collectTargets(pageEl.querySelector('.identity-desktop-bio'));
       const linksTargets = collectTargets(document.getElementById('identityLinks'));
-      startStream(headTargets);
-      startStream(bioTargets);
-      startStream(linksTargets);
+      startStream(headTargets, null, TYPE_CONCEPT_STEP_CHARS, true);
+      startStream(bioTargets, null, TYPE_BIO_STEP_CHARS, true);
+      startStream(linksTargets, null, TYPE_CONTACT_STEP_CHARS, true);
       return;
     }
 
@@ -2347,6 +2478,10 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
     // Init per-page interactions (lazy)
     if (pageId === 'nav') initNavSwap();
     if (pageId === 'menu') initMenuSwap();
+    if (pageId === 'applied' && window.playAppliedIntro) window.playAppliedIntro();
+    // once its copy is typed out (still hidden by the intro), check whether the header text fits in a row
+    if (pageId === 'applied') window.setTimeout(adjustAppliedMeta, 1000);
+    if (pageId !== 'applied' && window.stopAppliedIntro) window.stopAppliedIntro();
     if (pageId === 'poster') {
       ensurePosterPlaceholders();
       initPosterInteraction();
@@ -2871,7 +3006,24 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
         btn.addEventListener('mouseenter', () => { if (groupEl) groupEl.classList.add('nav-hovered'); });
         btn.addEventListener('mouseleave', () => { if (groupEl) groupEl.classList.remove('nav-hovered'); });
       }
-      btn.addEventListener('click', () => { if (target) goTo(target); });
+      btn.addEventListener('click', () => {
+        if (!target) return;
+        if (target === 'applied') {
+          // hand-off to the meitu works intro: keep a copy of the category words on screen
+          // so the logo can take their place without a blank frame in between
+          const wrap = document.querySelector('#nav .nav-svg-wrap');
+          if (wrap) {
+            const r = wrap.getBoundingClientRect();
+            const copy = wrap.cloneNode(true);
+            copy.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+            copy.setAttribute('aria-hidden', 'true');
+            copy.style.cssText = `position:fixed;margin:0;pointer-events:none;z-index:9997;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;`;
+            document.body.appendChild(copy);
+            window.__appliedIntroFrom = { rect: r, copy };
+          }
+        }
+        goTo(target);
+      });
     });
     navInited = true;
   }
@@ -2881,7 +3033,8 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
   function initMenuSwap() {
     if (menuInited) return;
     const menuSvg = document.getElementById('menuSvg');
-    const btns = document.querySelectorAll('.menu-hotspot');
+    // (.nav-hotspot buttons also carry .menu-hotspot; they have their own handler)
+    const btns = document.querySelectorAll('.menu-hotspot:not(.nav-hotspot)');
     if (!menuSvg || !btns.length) return;
 
     const originalSrc = menuSvg.getAttribute('src') || 'svg/graphic-motion-objects.svg';
@@ -3087,248 +3240,253 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
     const items = Array.from(poster.querySelectorAll('img.floating-img'));
     if (!items.length) { posterInited = true; return; }
 
-    // disable CSS transition to avoid fighting physics
-    items.forEach(el => (el.style.transition = 'none'));
+        // Tarot cards on a table: nothing moves on its own. The hand (mouse) brushes the card it
+    // touches; the card glides on a little past the hand (inertia), turns if pushed off-center,
+    // and comes to a full stop within a fraction of a second. Each card can only be brushed
+    // a limited distance from its own spot, so the spread stays even across the window.
+    const GLIDE_TAU = 0.11;                    // s, inertia: how long a brushed card keeps gliding
+    const STOP_DECEL = 900;                    // px/s², extra friction so the glide ends instead of creeping
+    const SPIN_TAU = 0.14;                     // s, rotational inertia
+    const SPIN_STOP = 160;                     // deg/s², extra rotational friction
+    const HAND_COUPLING = 1.0;                 // card is carried at the hand's speed while touched
+    const HAND_GRIP_TAU = 0.035;               // s, how quickly the hand picks the card up
+    const SPIN_GAIN = 0.3;                     // off-center push -> turn rate
+    const MAX_SPIN = 240;                      // deg/s
+    const MAX_SPEED = 2600;                    // px/s
+    const CARD_COUPLING = 0.15;                // a carried card drags cards it slides over (fraction of its speed)
+    const TETHER_SPACING = 0.75;               // each card stays within this × even spacing of its own spot
+    const TETHER_STIFFNESS = 500;              // 1/s², how firmly a card past its range is held back
+    const RESTITUTION = 0.25;                  // bounce off the frame edge
+    const MIN_SPEED = 6;                       // px/s, below this a card is at rest
+    const MIN_SPIN = 3;                        // deg/s
+    const HAND_WINDOW = 60;                    // ms of hand movement used for its velocity
+    const HAND_STILL = 30;                     // ms without movement => hand velocity 0
+    const MARGIN = 10;
+
+    items.forEach(el => {
+      el.style.transition = 'none';
+      el.setAttribute('draggable', 'false');
+    });
 
     const states = items.map((el) => {
-      const rect = el.getBoundingClientRect();
-      const rand = () => Math.random();
-      return {
-        el,
-        baseX: rect.left,
-        baseY: rect.top,
-        w: rect.width,
-        h: rect.height,
-        // physics offsets
-        x: 0, y: 0,
-        vx: (rand() - 0.5) * 6,
-        vy: (rand() - 0.5) * 6,
-        // idle float params (water-like drift)
-        phx: rand() * Math.PI * 2,
-        phy: rand() * Math.PI * 2,
-        ampx: 3 + rand() * 2,
-        ampy: 3 + rand() * 3,
-        fx: 0.8 + rand() * 0.6,
-        fy: 0.8 + rand() * 0.6,
-        // cached float offset
-        floatX: 0,
-        floatY: 0
-      };
+      const r = el.getBoundingClientRect();
+      return { el, baseX: r.left, baseY: r.top, w: el.offsetWidth, h: el.offsetHeight,
+               x: 0, y: 0, vx: 0, vy: 0, angle: 0, av: 0, awake: false };
     });
 
-    // rebase on resize (keeps offsets)
-    const rebake = () => {
+    // stacking order: last = on top. The card under the hand rides over the others.
+    const order = states.slice();
+    const applyZ = () => order.forEach((s, i) => { s.el.style.zIndex = String(i + 1); });
+    applyZ();
+    const bringToTop = (s) => {
+      if (order[order.length - 1] === s) return;
+      order.splice(order.indexOf(s), 1); order.push(s); applyZ();
+    };
+
+    const centerOf = (s) => [s.baseX + s.x + s.w / 2, s.baseY + s.y + s.h / 2];
+
+    // rebase on resize (rect center is unaffected by rotation)
+    window.addEventListener('resize', () => requestAnimationFrame(() => {
       states.forEach(s => {
         const r = s.el.getBoundingClientRect();
-        // keep current visual position = base + x + float
-        s.baseX = r.left - s.x - s.floatX;
-        s.baseY = r.top - s.y - s.floatY;
-        s.w = r.width;
-        s.h = r.height;
+        s.w = s.el.offsetWidth; s.h = s.el.offsetHeight;
+        s.baseX = r.left + r.width / 2 - s.w / 2 - s.x;
+        s.baseY = r.top + r.height / 2 - s.h / 2 - s.y;
+        s.awake = true;
       });
-    };
-    window.addEventListener('resize', () => requestAnimationFrame(rebake));
+      wake();
+    }));
 
-    // pointer tracking for "tug" effect on hover
-    const pointer = { x: -9999, y: -9999, dx: 0, dy: 0, lastX: -9999, lastY: -9999 };
-    const updatePointer = (x, y) => {
-      pointer.dx = x - pointer.lastX;
-      pointer.dy = y - pointer.lastY;
-      pointer.lastX = x;
-      pointer.lastY = y;
-      pointer.x = x;
-      pointer.y = y;
-    };
-
+    // ---- hand tracking ----
+    const hand = { x: -9999, y: -9999, samples: [] };
     document.addEventListener('mousemove', (e) => {
       if (!poster.classList.contains('active')) return;
-      updatePointer(e.clientX, e.clientY);
+      hand.x = e.clientX; hand.y = e.clientY;
+      hand.samples.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
+      while (hand.samples.length > 2 && hand.samples[0].t < e.timeStamp - 200) hand.samples.shift();
+      // advance the cards right away on every hand movement (no waiting for a frame)
+      simulate(performance.now());
+      wake();
     });
-
-    document.addEventListener('touchstart', (e) => {
-      if (!poster.classList.contains('active')) return;
-      const t = e.touches && e.touches[0];
-      if (!t) return;
-      // initialize last to avoid giant impulse
-      pointer.lastX = t.clientX;
-      pointer.lastY = t.clientY;
-      pointer.x = t.clientX;
-      pointer.y = t.clientY;
-      pointer.dx = 0;
-      pointer.dy = 0;
-    }, { passive: true });
-
-    document.addEventListener('touchmove', (e) => {
-      if (!poster.classList.contains('active')) return;
-      const t = e.touches && e.touches[0];
-      if (!t) return;
-      updatePointer(t.clientX, t.clientY);
-    }, { passive: true });
-
-    const findStateFromPoint = (x, y) => {
-      const hit = document.elementFromPoint(x, y);
-      if (!hit) return null;
-      const img = hit.closest && hit.closest('img.floating-img');
-      if (!img) return null;
-      return states.find(s => s.el === img) || null;
+    const handVelocity = (now) => {
+      const sm = hand.samples;
+      if (sm.length < 2) return [0, 0];
+      const last = sm[sm.length - 1];
+      if (now - last.t > HAND_STILL) return [0, 0];
+      let i = sm.length - 1;
+      while (i > 0 && last.t - sm[i - 1].t <= HAND_WINDOW) i--;
+      if (i === sm.length - 1) i--;
+      const dt = (last.t - sm[i].t) / 1000;
+      if (dt <= 0) return [0, 0];
+      return [(last.x - sm[i].x) / dt, (last.y - sm[i].y) / dt];
     };
 
-    // physics constants
-    const overlapLimit = 1/3;       // <-- stricter: don't overlap more than 1/3
-    const friction = 0.82;
-    const maxSpeed = 18;
-    const edgeBounce = 0.55;
+    const cardAt = (x, y) => {
+      const hit = document.elementFromPoint(x, y);
+      const img = hit && hit.closest && hit.closest('img.floating-img');
+      return img ? states.find(s => s.el === img) || null : null;
+    };
 
-    // hover/tug tuning
-    const dragImpulse = 0.25;       // how much the hovered item follows cursor movement
-    const attractImpulse = 0.006;   // how much it "leans" toward cursor even when cursor stops
-    const neighborRadius = 260;
-    const neighborFalloff = 0.10;
-
-    // collision tuning
-    const repel = 0.008;            // velocity push
-    const pushOut = 12;             // positional correction
-
-    let lastT = performance.now();
-
-    function step(t) {
-      requestAnimationFrame(step);
-      if (!poster.classList.contains('active')) return;
-
-      const dt = Math.min(0.032, Math.max(0.010, (t - lastT) / 1000));
-      lastT = t;
-
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const margin = 10;
-
-      // ---- idle float (water surface) ----
-      for (const s of states) {
-        // slow drifting offset
-        s.floatX = Math.sin(t * 0.00022 * s.fx + s.phx) * s.ampx;
-        s.floatY = Math.cos(t * 0.00019 * s.fy + s.phy) * s.ampy;
+    // keep a card inside the page frame (rotated bounding box)
+    const keepInFrame = (s, frame) => {
+      const rad = s.angle * Math.PI / 180;
+      const c = Math.abs(Math.cos(rad)), si = Math.abs(Math.sin(rad));
+      const hw = (s.w * c + s.h * si) / 2, hh = (s.w * si + s.h * c) / 2;
+      const [cx, cy] = centerOf(s);
+      const minX = frame.left + MARGIN + hw, maxX = frame.right - MARGIN - hw;
+      const minY = frame.top + MARGIN + hh, maxY = frame.bottom - MARGIN - hh;
+      let impact = 0;                                   // speed into the edge, for the knock sound
+      if (minX <= maxX) {
+        if (cx < minX) { s.x += minX - cx; if (s.vx < 0) { impact = Math.max(impact, -s.vx); s.vx = -s.vx * RESTITUTION; } }
+        else if (cx > maxX) { s.x -= cx - maxX; if (s.vx > 0) { impact = Math.max(impact, s.vx); s.vx = -s.vx * RESTITUTION; } }
       }
-
-      // ---- hover tug (no need to drag) ----
-      const hovered = findStateFromPoint(pointer.x, pointer.y);
-      if (hovered) {
-        // 1) follow cursor movement a bit
-        const md = Math.abs(pointer.dx) + Math.abs(pointer.dy);
-        if (md > 0.2) {
-          hovered.vx += pointer.dx * dragImpulse;
-          hovered.vy += pointer.dy * dragImpulse;
-        }
-
-        // 2) slight attraction toward cursor (even when cursor is slow)
-        const cx = (hovered.baseX + hovered.x + hovered.floatX) + hovered.w / 2;
-        const cy = (hovered.baseY + hovered.y + hovered.floatY) + hovered.h / 2;
-        const ax = pointer.x - cx;
-        const ay = pointer.y - cy;
-        hovered.vx += ax * attractImpulse;
-        hovered.vy += ay * attractImpulse;
-
-        // 3) nudge neighbors a little (water ripple)
-        states.forEach(o => {
-          if (o === hovered) return;
-          const ocx = (o.baseX + o.x + o.floatX) + o.w/2;
-          const ocy = (o.baseY + o.y + o.floatY) + o.h/2;
-          const d = Math.hypot(ocx - cx, ocy - cy);
-          if (d < neighborRadius) {
-            const falloff = (1 - d / neighborRadius) * neighborFalloff;
-            o.vx += (pointer.dx * dragImpulse) * falloff;
-            o.vy += (pointer.dy * dragImpulse) * falloff;
-
-            // a tiny attraction ripple as well
-            o.vx += (ax * attractImpulse) * falloff * 0.5;
-            o.vy += (ay * attractImpulse) * falloff * 0.5;
-          }
-        });
+      if (minY <= maxY) {
+        if (cy < minY) { s.y += minY - cy; if (s.vy < 0) { impact = Math.max(impact, -s.vy); s.vy = -s.vy * RESTITUTION; } }
+        else if (cy > maxY) { s.y -= cy - maxY; if (s.vy > 0) { impact = Math.max(impact, s.vy); s.vy = -s.vy * RESTITUTION; } }
       }
+      return impact;
+    };
 
-      // ---- integrate ----
-      for (const s of states) {
-        const sp = Math.hypot(s.vx, s.vy);
-        if (sp > maxSpeed) {
-          s.vx = (s.vx / sp) * maxSpeed;
-          s.vy = (s.vy / sp) * maxSpeed;
-        }
+    // overlap of two cards as a fraction of the smaller one (0 = apart)
+    const overlapRatio = (a, b) => {
+      const ax = a.baseX + a.x, ay = a.baseY + a.y, bx = b.baseX + b.x, by = b.baseY + b.y;
+      const ix = Math.min(ax + a.w, bx + b.w) - Math.max(ax, bx);
+      const iy = Math.min(ay + a.h, by + b.h) - Math.max(ay, by);
+      if (ix <= 0 || iy <= 0) return 0;
+      return (ix * iy) / (Math.min(a.w * a.h, b.w * b.h) || 1);
+    };
 
-        s.x += s.vx * dt * 60;
-        s.y += s.vy * dt * 60;
-
-        s.vx *= friction;
-        s.vy *= friction;
-
-        // edges (consider float offset)
-        const left = s.baseX + s.x + s.floatX;
-        const top = s.baseY + s.y + s.floatY;
-        const right = left + s.w;
-        const bottom = top + s.h;
-
-        if (left < margin) { s.x += (margin - left); s.vx *= -edgeBounce; }
-        if (top < margin) { s.y += (margin - top); s.vy *= -edgeBounce; }
-        if (right > vw - margin) { s.x -= (right - (vw - margin)); s.vx *= -edgeBounce; }
-        if (bottom > vh - margin) { s.y -= (bottom - (vh - margin)); s.vy *= -edgeBounce; }
+    // inertia + friction: glides on, then stops for good (the constant part ends the tail)
+    const applyFriction = (s, dt) => {
+      const sp = Math.hypot(s.vx, s.vy);
+      if (sp > 0) {
+        const next = sp * Math.exp(-dt / GLIDE_TAU) - STOP_DECEL * dt;
+        if (next < MIN_SPEED) { s.vx = 0; s.vy = 0; }
+        else { const f = next / sp; s.vx *= f; s.vy *= f; }
       }
-
-      // ---- collision: keep overlap <= 1/3, with soft bounce ----
-      for (let i = 0; i < states.length; i++) {
-        for (let j = i + 1; j < states.length; j++) {
-          const a = states[i], b = states[j];
-
-          const ax1 = a.baseX + a.x + a.floatX, ay1 = a.baseY + a.y + a.floatY;
-          const ax2 = ax1 + a.w,              ay2 = ay1 + a.h;
-          const bx1 = b.baseX + b.x + b.floatX, by1 = b.baseY + b.y + b.floatY;
-          const bx2 = bx1 + b.w,               by2 = by1 + b.h;
-
-          const ix = Math.max(0, Math.min(ax2, bx2) - Math.max(ax1, bx1));
-          const iy = Math.max(0, Math.min(ay2, by2) - Math.max(ay1, by1));
-          if (ix <= 0 || iy <= 0) continue;
-
-          const interArea = ix * iy;
-          const minArea = Math.min(a.w * a.h, b.w * b.h);
-          const ratio = interArea / (minArea || 1);
-
-          if (ratio > overlapLimit) {
-            // push direction between centers
-            const acx = ax1 + a.w/2, acy = ay1 + a.h/2;
-            const bcx = bx1 + b.w/2, bcy = by1 + b.h/2;
-
-            let dx = bcx - acx;
-            let dy = bcy - acy;
-            const d = Math.hypot(dx, dy) || 1;
-            dx /= d; dy /= d;
-
-            const strength = (ratio - overlapLimit) * 1200;
-
-            a.vx -= dx * strength * repel;
-            a.vy -= dy * strength * repel;
-            b.vx += dx * strength * repel;
-            b.vy += dy * strength * repel;
-
-            const push = (ratio - overlapLimit) * pushOut;
-            a.x -= dx * push;
-            a.y -= dy * push;
-            b.x += dx * push;
-            b.y += dy * push;
-          }
-        }
+      if (s.av) {
+        const asp = Math.abs(s.av);
+        const next = asp * Math.exp(-dt / SPIN_TAU) - SPIN_STOP * dt;
+        s.av = next < MIN_SPIN ? 0 : Math.sign(s.av) * next;
       }
+    };
 
-      // ---- render ----
-      for (const s of states) {
-        const tx = s.x + s.floatX;
-        const ty = s.y + s.floatY;
-        s.el.style.transform = `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px)`;
-      }
+    let lastTouched = null;                             // for the touch sound
+
+    // ---- simulation: runs only while something is moving ----
+    let rafId = 0;
+    let lastT = 0;
+    let keepGoing = false;
+    function wake() {
+      if (rafId) return;
+      rafId = requestAnimationFrame(step);
+    }
+    function step() {
+      rafId = 0;
+      simulate(performance.now());
+      if (keepGoing) wake();
     }
 
-    requestAnimationFrame(step);
+    function simulate(now) {
+      keepGoing = false;
+      if (!poster.classList.contains('active')) return;
+      // coming back from rest: assume one frame passed
+      const dt = Math.min(0.05, Math.max(0, (now - (lastT || now - 16)) / 1000));
+      lastT = now;
+      if (dt <= 0) return;
+      const frame = poster.getBoundingClientRect();
+      for (const s of states) { s.w = s.el.offsetWidth; s.h = s.el.offsetHeight; }
+
+      const carried = new Set();   // cards the hand (or a carried card) is moving this step
+
+      // 1) the hand carries the card it touches
+      const [hvx, hvy] = handVelocity(now);
+      const touched = (hvx || hvy) ? cardAt(hand.x, hand.y) : null;
+      if (touched !== lastTouched) {
+        if (touched && window.synthFX) window.synthFX.touch(states.indexOf(touched));
+        lastTouched = touched;
+      }
+      if (touched) {
+        bringToTop(touched);
+        touched.awake = true;
+        const a = 1 - Math.exp(-dt / HAND_GRIP_TAU);
+        const tx = hvx * HAND_COUPLING, ty = hvy * HAND_COUPLING;
+        const [cx, cy] = centerOf(touched);
+        const rx = hand.x - cx, ry = hand.y - cy;
+        // relative velocity between hand and card at the contact point
+        const relX = tx - touched.vx, relY = ty - touched.vy;
+        touched.vx += relX * a;
+        touched.vy += relY * a;
+        // off-center push turns the card (torque = r × F)
+        const torque = (rx * relY - ry * relX) / ((touched.w * touched.h) || 1);
+        touched.av = Math.max(-MAX_SPIN, Math.min(MAX_SPIN, touched.av + torque * SPIN_GAIN * 60 * a));
+        carried.add(touched);
+
+        // the carried card drags the cards it slides over a little
+        if (Math.hypot(touched.vx, touched.vy) > MIN_SPEED) {
+          for (const o of states) {
+            if (o === touched || !overlapRatio(touched, o)) continue;
+            o.vx += (touched.vx * CARD_COUPLING - o.vx) * a;
+            o.vy += (touched.vy * CARD_COUPLING - o.vy) * a;
+            o.awake = true;
+          }
+        }
+      }
+
+      // 2) keep the spread even: past its range around its own spot, a card is held back
+      //    (only the overshoot is pulled in; inside the range nothing pulls, so nothing drifts)
+      const range = TETHER_SPACING * Math.sqrt((frame.width * frame.height) / states.length);
+      for (const s of states) {
+        const dist = Math.hypot(s.x, s.y);
+        if (dist <= range) continue;
+        const nx = s.x / dist, ny = s.y / dist;
+        const over = dist - range;
+        s.vx -= nx * TETHER_STIFFNESS * over * dt;
+        s.vy -= ny * TETHER_STIFFNESS * over * dt;
+        // damp the outward motion so it settles at the edge of its range instead of bouncing
+        const out = s.vx * nx + s.vy * ny;
+        if (out > 0) { const k = Math.exp(-dt / 0.04); s.vx -= nx * out * (1 - k); s.vy -= ny * out * (1 - k); }
+        s.awake = true;
+      }
+
+      // 3) integrate; friction brings everything not carried to a full stop
+      let moving = false;
+      let motion = 0;                                   // total card speed, drives the slide sound
+      for (const s of states) {
+        if (!s.awake) continue;
+        if (!carried.has(s)) applyFriction(s, dt);
+        const sp = Math.hypot(s.vx, s.vy);
+        if (sp > MAX_SPEED) { s.vx *= MAX_SPEED / sp; s.vy *= MAX_SPEED / sp; }
+        if (!s.vx && !s.vy && !s.av && !carried.has(s) && !(Math.hypot(s.x, s.y) > range + 4)) { s.awake = false; continue; }
+        const px = s.x, py = s.y, pa = s.angle;
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.angle += s.av * dt;
+        const impact = keepInFrame(s, frame);
+        if (impact > 150 && now - (s.lastKnock || 0) > 120 && window.synthFX) {
+          s.lastKnock = now;
+          window.synthFX.knock(Math.min(1, impact / 1500));
+        }
+        // held in place (e.g. range limit vs. frame edge): it's at rest
+        if (!carried.has(s) && Math.hypot(s.x - px, s.y - py) < 0.05 && Math.abs(s.angle - pa) < 0.01) {
+          s.vx = 0; s.vy = 0; s.av = 0; s.awake = false; continue;
+        }
+        s.el.style.transform = `translate(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px) rotate(${s.angle.toFixed(2)}deg)`;
+        moving = true;
+        motion += Math.hypot(s.vx, s.vy) + Math.abs(s.av) * 2;
+      }
+      if (window.synthFX) window.synthFX.slide(Math.min(1, motion / 1800));
+
+      // keep running while cards move or the hand is still moving
+      keepGoing = moving || !!hvx || !!hvy;
+      if (!keepGoing) lastT = 0;
+    }
+
     posterInited = true;
   }
 
   // ===== Motion detail pages (Vimeo) =====
-  const MD_PAGES = ['motion-sirius', 'motion-thread', 'motion-anka'];
+  const MD_PAGES = ['motion-sirius', 'motion-thread', 'motion-anka', 'motion-sisyphus'];
   const vimeoPlayers = {};
 
   function getVimeoPlayer(pid) {
@@ -3358,10 +3516,39 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
   window.addEventListener('resize', adjustLandingBio);
   document.fonts.ready.then(adjustLandingBio);
 
+  // ── Applied topbar meta: stack year above desc when either logo or year↔desc would overlap ──
+  function adjustAppliedMeta() {
+    if (window.innerWidth <= 768) return;
+    var logo = document.querySelector('#applied .applied-logo-card');
+    var meta = document.querySelector('#applied .applied-topbar-meta');
+    var year = document.querySelector('#applied .applied-topbar-year');
+    var desc = document.querySelector('#applied .applied-topbar-desc');
+    if (!logo || !meta || !year || !desc) return;
+    // measure only while the page is showing: a hidden page measures everything as 0,
+    // which looked like "crowded" and wrongly stacked the text
+    var page = document.getElementById('applied');
+    if (!page || !page.classList.contains('active') || !logo.getBoundingClientRect().width) return;
+    // reset to row and measure right away (no frame in between, so it doesn't flip after showing)
+    meta.style.flexDirection = 'row';
+    var lr = logo.getBoundingClientRect();
+    var mr = meta.getBoundingClientRect();
+    var yr = year.getBoundingClientRect();
+    var dr = desc.getBoundingClientRect();
+    // switch to column if logo crowds meta OR year crowds desc
+    if (mr.left <= lr.right + 16 || dr.left <= yr.right + 8) {
+      meta.style.flexDirection = 'column';
+    }
+  }
+  window.addEventListener('resize', adjustAppliedMeta);
+  document.fonts.ready.then(adjustAppliedMeta);
+
   const origGoTo = window.goTo;
   window.goTo = function(pageId) {
     origGoTo(pageId);
     if (pageId === 'landing') requestAnimationFrame(adjustLandingBio);
+    if (pageId === 'applied') adjustAppliedMeta();
+    // leaving the motion list (e.g. clicking a logo) never fires mouseleave, so end its hum here
+    if (pageId !== 'project' && window.synthFX) window.synthFX.humStop();
     document.body.classList.toggle('on-motion-project', pageId === 'project');
     document.body.classList.toggle('on-md-video-page', MD_PAGES.includes(pageId));
     // Pause all motion videos when leaving their pages
@@ -3445,15 +3632,17 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
   initMdVideoFade('motion-sirius', 'siriusOverlay');
   initMdVideoFade('motion-thread', 'threadOverlay');
   initMdVideoFade('motion-anka', 'ankaOverlay');
+  initMdVideoFade('motion-sisyphus', 'sisyphusOverlay');
 
 
   // ===== Applied (meitu works) tab filtering =====
   (function() {
     const tabs = document.querySelectorAll('#applied .applied-tab-item[data-tab]');
     const works = document.querySelectorAll('#applied .applied-px-img[data-category]');
-    const clipWrap = document.querySelector('#applied .applied-clip-wrap');
+    const clipWrap   = document.querySelector('#applied .applied-clip-wrap');
     const bannerGrid = document.getElementById('bannerGrid');
     const videoGrid  = document.getElementById('videoGrid');
+    const assetsBand = document.getElementById('assetsBand');
     const STORAGE_KEY = 'appliedActiveTab';
 
     function activateTab(selected) {
@@ -3465,15 +3654,18 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
       var appliedPage = document.getElementById('applied');
       if (appliedPage) appliedPage.scrollTop = 0;
       if (selected === 'banner') {
-        if (clipWrap) clipWrap.style.display = 'none';
+        if (clipWrap)   clipWrap.style.display = 'none';
+        if (assetsBand) assetsBand.style.display = 'none';
         if (bannerGrid) bannerGrid.classList.add('active');
         if (videoGrid)  videoGrid.classList.remove('active');
       } else if (selected === 'video') {
-        if (clipWrap) clipWrap.style.display = 'none';
+        if (clipWrap)   clipWrap.style.display = 'none';
+        if (assetsBand) assetsBand.style.display = 'none';
         if (bannerGrid) bannerGrid.classList.remove('active');
         if (videoGrid)  videoGrid.classList.add('active');
       } else {
-        if (clipWrap) clipWrap.style.display = '';
+        if (clipWrap)   clipWrap.style.display = '';
+        if (assetsBand) assetsBand.style.display = '';
         if (bannerGrid) bannerGrid.classList.remove('active');
         if (videoGrid)  videoGrid.classList.remove('active');
         works.forEach(function(img) {
@@ -3482,11 +3674,256 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
       }
     }
 
+    // Entrance: the cards on screen fly up from below the window, slightly tilted,
+    // and land in reading order with a little overshoot, straightening as they settle.
+    var revealAnims = [];
+    var revealRun = 0;
+    function playAppliedReveal(baseDelay) {
+      baseDelay = baseDelay || 0;
+      var page = document.getElementById('applied');
+      if (!page || !page.animate) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      revealAnims.forEach(function(a) { a.cancel(); });
+      revealAnims = [];
+      if (window.synthFX) window.synthFX.clear('reveal');
+      var run = ++revealRun;
+      (function() {   // runs right away: the page is already laid out, and waiting a frame would flash it
+        if (run !== revealRun) return;               // a newer call took over
+        var vh = window.innerHeight;
+        if (videoGrid && videoGrid.classList.contains('active')) { dealVideoCards(baseDelay); return; }
+        var cards = Array.prototype.slice.call(page.querySelectorAll(
+          '.applied-px-img:not(.applied-hero), .assets-band img, .banner-mockup-item'
+        )).map(function(el) { return { el: el, r: el.getBoundingClientRect() }; })
+          .filter(function(c) { return c.r.width > 0 && c.r.height > 0 && c.r.top < vh && c.r.bottom > 0; });
+        // reading order: rows from the top, left to right within a row
+        cards.sort(function(a, b) {
+          var rowA = Math.round(a.r.top / 40), rowB = Math.round(b.r.top / 40);
+          return rowA - rowB || a.r.left - b.r.left;
+        });
+        var stagger = Math.min(55, 700 / Math.max(1, cards.length));
+        cards.forEach(function(c, i) {
+          var rise = vh - c.r.top + 40;                       // start just below the window
+          var tilt = (i % 2 ? 1 : -1) * (4 + Math.random() * 6); // alternate left/right tilt
+          revealAnims.push(c.el.animate([
+            { translate: '0 ' + rise + 'px', rotate: tilt + 'deg', opacity: 0 },
+            { opacity: 1, offset: 0.25 },
+            { translate: '0 0', rotate: '0deg', opacity: 1 }
+          ], {
+            duration: 760,
+            delay: baseDelay + i * stagger,
+            easing: 'cubic-bezier(0.2, 1.32, 0.38, 1)',          // quick rise, playful overshoot
+            fill: 'backwards'
+          }));
+          // sound as the card reaches its spot (~280 ms into the rise)
+          if (window.synthFX) window.synthFX.cardLand('reveal', baseDelay + i * stagger + 280, i);
+        });
+      })();
+    }
+    // Video tab: deal the cards from a deck on the left, one by one, left to right.
+    function dealVideoCards(baseDelay) {
+      baseDelay = baseDelay || 0;
+      var cards = Array.prototype.slice.call(videoGrid.querySelectorAll('.video-embed-wrap'))
+        .map(function(el) { return { el: el, r: el.getBoundingClientRect() }; })
+        .filter(function(c) { return c.r.width > 0; })
+        .sort(function(a, b) { return a.r.left - b.r.left; });
+      if (!cards.length) return;
+      var first = cards[0].r;
+      var deckX = first.left - first.width * 0.9;      // deck sits just left of the first slot
+      var deckY = first.top + first.height * 0.08;
+      cards.forEach(function(c, i) {
+        var dx = deckX - c.r.left, dy = deckY - c.r.top;
+        // while flying, hide the player so only the cover shows; restore it once the card has landed
+        var iframe = c.el.querySelector('iframe');
+        if (iframe) {
+          iframe.style.transition = 'none';
+          iframe.style.opacity = '0';
+          setTimeout(function() {
+            iframe.style.transition = 'opacity 0.35s ease';
+            iframe.style.opacity = '';
+          }, baseDelay + 80 + i * 140 + 680 + 120);
+        }
+        revealAnims.push(c.el.animate([
+          { translate: dx + 'px ' + dy + 'px', rotate: (-16 + i * 2) + 'deg', scale: 0.9, opacity: 0 },
+          { opacity: 1, offset: 0.12 },
+          { translate: '0 0', rotate: '0deg', scale: 1, opacity: 1 }
+        ], {
+          duration: 680,
+          delay: baseDelay + 80 + i * 140,
+          easing: 'cubic-bezier(0.22, 1.22, 0.36, 1)',     // flick out, small settle
+          fill: 'backwards'
+        }));
+        if (window.synthFX) window.synthFX.deal('reveal', baseDelay + 80 + i * 140, baseDelay + 80 + i * 140 + 300);
+      });
+    }
+
+    window.playAppliedReveal = playAppliedReveal;
+
+    // Page intro: the logo starts large in the middle of an empty page, shrinks up into its
+    // spot, then the tabs and the copy slide in one after another, and the cards rise last.
+    var introAnims = [];
+    var introRun = 0;
+    var introCopy = null;                              // the category words it took over from
+    var introStand = null;                             // the stand-in logo of the running intro
+    function playAppliedIntro() {
+      var page = document.getElementById('applied');
+      var from = window.__appliedIntroFrom || null;
+      window.__appliedIntroFrom = null;
+      introCopy = from && from.copy;
+      var dropCopy = function() { if (from && from.copy && from.copy.parentNode) from.copy.parentNode.removeChild(from.copy); };
+      if (!page || !page.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { dropCopy(); return; }
+      introAnims.forEach(function(a) { a.cancel(); });
+      introAnims = [];
+      if (window.synthFX) window.synthFX.clear('intro');
+      // remove an older run's stand-in right away (its cancel event arrives later)
+      if (introStand && introStand.parentNode) introStand.parentNode.removeChild(introStand);
+      introStand = null;
+      var run = ++introRun;
+      page.scrollTop = 0;
+      var RISE = 560, HOLD = 420, MOVE = 800;           // ms: logo slides up into place, pauses, then retracts up
+      var logo = page.querySelector('.applied-logo-card img');
+      var tabEls = Array.prototype.slice.call(page.querySelectorAll('.applied-tab-item'));
+      var metaEls = Array.prototype.slice.call(page.querySelectorAll('.applied-topbar-year, .applied-topbar-desc'));
+      // (the back arrow sits in the same corner on the previous page, so it stays put)
+      // hide everything right away so nothing flashes before the first frame
+      var hidden = [logo].concat(tabEls, metaEls).filter(Boolean);
+      hidden.forEach(function(el) { el.style.opacity = '0'; });
+      (function() {   // runs right away: the page is already laid out, and waiting a frame would flash it
+        if (run !== introRun) { dropCopy(); return; }  // a newer call took over
+        hidden.forEach(function(el) { el.style.opacity = ''; });
+        var vw = window.innerWidth, vh = window.innerHeight;
+        if (logo) {
+          // Scaling the small logo up would enlarge its rasterized pixels, so a stand-in is laid
+          // out at the large size (crisp) and scaled DOWN onto the real logo, then swapped out.
+          var r = logo.getBoundingClientRect();
+          // start: over the category words (covering both) when coming from them,
+          // otherwise large in the middle of the page
+          var cx0 = vw / 2, cy0 = vh / 2;
+          var big = Math.min((vw * 0.56) / r.width, (vh * 0.5) / r.height);
+          if (from) {
+            cx0 = from.rect.left + from.rect.width / 2;
+            cy0 = from.rect.top + from.rect.height / 2;
+            big = Math.max(from.rect.width / r.width, from.rect.height / r.height);
+            // the words fade out as the logo takes their place
+            // the words stay until the rising logo has covered them, then fade away behind it
+            var copyAnim = from.copy.animate([
+              { opacity: 1 },
+              { opacity: 0 }
+            ], { duration: 220, delay: RISE * 0.55, easing: 'ease-out', fill: 'forwards' });
+            copyAnim.onfinish = dropCopy;
+            copyAnim.oncancel = dropCopy;
+            introAnims.push(copyAnim);
+          }
+          var bw = r.width * big, bh = r.height * big;
+          var stand = logo.cloneNode(false);
+          stand.removeAttribute('id');
+          stand.setAttribute('aria-hidden', 'true');
+          stand.style.cssText = 'position:fixed;margin:0;pointer-events:none;z-index:9998;' +
+            'left:' + (cx0 - bw / 2) + 'px;top:' + (cy0 - bh / 2) + 'px;' +
+            'width:' + bw + 'px;height:' + bh + 'px;max-width:none;';
+          document.body.appendChild(stand);
+          introStand = stand;
+          logo.style.opacity = '0';
+          var dx = (r.left + r.width / 2) - cx0, dy = (r.top + r.height / 2) - cy0;
+          var total = RISE + HOLD + MOVE;
+          var below = vh - (cy0 - bh / 2) + 20;          // start with its top just under the window
+          // (each keyframe's easing applies to the segment after it)
+          var logoAnim = stand.animate([
+            { translate: '0 ' + below + 'px', scale: 1, offset: 0,
+              easing: 'cubic-bezier(0.2, 1.12, 0.36, 1)' },          // slide up, settle with a small overshoot
+            { translate: '0 0', scale: 1, offset: RISE / total },    // covers the words / sits in the middle
+            { translate: '0 0', scale: 1, offset: (RISE + HOLD) / total,
+              easing: 'cubic-bezier(0.7, 0, 0.2, 1)' },               // pause, then retract up
+            { translate: dx + 'px ' + dy + 'px', scale: 1 / big }
+          ], { duration: total, fill: 'both' });
+          var swapBack = function() {
+            if (stand.parentNode) stand.parentNode.removeChild(stand);
+            // only the intro that is still current may reveal the real logo; a cancelled older
+            // run reports late and must not show it while a newer stand-in is on screen
+            if (run === introRun) logo.style.opacity = '';
+          };
+          logoAnim.onfinish = swapBack;
+          logoAnim.oncancel = swapBack;
+          introAnims.push(logoAnim);
+          if (window.synthFX) {
+            window.synthFX.logoRise('intro', 0, RISE);
+            window.synthFX.logoRetract('intro', RISE + HOLD, total);
+          }
+        }
+        var slideStart = RISE + HOLD + MOVE * 0.6;
+        // tabs slide in from the left, one by one
+        tabEls.forEach(function(el, i) {
+          introAnims.push(el.animate([
+            { translate: '-36px 0', opacity: 0 },
+            { translate: '0 0', opacity: 1 }
+          ], { duration: 520, delay: slideStart + i * 90, easing: 'cubic-bezier(0.2, 1.1, 0.3, 1)', fill: 'backwards' }));
+          if (window.synthFX) window.synthFX.tick('intro', slideStart + i * 90 + 120, i);
+        });
+        // year and description slide in from the right, after the tabs
+        metaEls.forEach(function(el, i) {
+          introAnims.push(el.animate([
+            { translate: '36px 0', opacity: 0 },
+            { translate: '0 0', opacity: 1 }
+          ], { duration: 520, delay: slideStart + 150 + i * 110, easing: 'cubic-bezier(0.2, 1.1, 0.3, 1)', fill: 'backwards' }));
+          if (window.synthFX) window.synthFX.tick('intro', slideStart + 150 + i * 110 + 120, 3 + i);
+        });
+      })();
+      // cards rise once the header has settled
+      playAppliedReveal(RISE + HOLD + MOVE + 150);
+    }
+    window.playAppliedIntro = playAppliedIntro;
+
+    // Leaving the page mid-intro: the stand-in logo and the words live on <body>, so take them
+    // down at once or they would stay on top of the next page.
+    window.stopAppliedIntro = function() {
+      introRun++;
+      introAnims.concat(revealAnims).forEach(function(a) { a.cancel(); });
+      introAnims = [];
+      revealAnims = [];
+      [introStand, introCopy].forEach(function(el) { if (el && el.parentNode) el.parentNode.removeChild(el); });
+      introStand = introCopy = null;
+      var logo = document.querySelector('#applied .applied-logo-card img');
+      if (logo) logo.style.opacity = '';
+      if (window.synthFX) { window.synthFX.clear('intro'); window.synthFX.clear('reveal'); }
+    };
+
+    // Video cards: show each Vimeo video's cover image (the same frame as the player's poster)
+    // and keep the player hidden until the card is hovered or played. A Vimeo player that was
+    // created inside the hidden tab can stay black for a while after it appears, so the cover
+    // covers that gap. If the cover can't be fetched, the player is shown once it loads.
+    (function prepVideoCards() {
+      if (!videoGrid) return;
+      videoGrid.querySelectorAll('.video-embed-wrap iframe').forEach(function(iframe) {
+        var wrap = iframe.parentElement;
+        var m = (iframe.getAttribute('src') || '').match(/video\/(\d+)/);
+        if (!m) return;
+        iframe.classList.add('video-pending');
+        var show = function() {
+          iframe.classList.remove('video-pending');
+          iframe.classList.add('video-ready');
+        };
+        var hasCover = false;
+        fetch('https://vimeo.com/api/oembed.json?url=' + encodeURIComponent('https://vimeo.com/' + m[1]) + '&width=640')
+          .then(function(r) { return r.ok ? r.json() : null; })
+          .then(function(info) {
+            if (info && info.thumbnail_url) { wrap.style.backgroundImage = 'url("' + info.thumbnail_url + '")'; hasCover = true; }
+            else show();
+          })
+          .catch(show);
+        wrap.addEventListener('mouseenter', show);
+        if (window.Vimeo && window.Vimeo.Player) {
+          try { new window.Vimeo.Player(iframe).on('play', show); } catch (e) {}
+        }
+        // no cover to stand in: show the player as soon as it has loaded
+        iframe.addEventListener('load', function() { if (!hasCover) setTimeout(show, 300); });
+      });
+    })();
+
     tabs.forEach(function(tab) {
       tab.addEventListener('click', function() {
         const selected = tab.getAttribute('data-tab');
         sessionStorage.setItem(STORAGE_KEY, selected);
         activateTab(selected);
+        playAppliedReveal();
       });
     });
 
@@ -3575,12 +4012,17 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
       anka:   document.getElementById('project-banner-anka'),
       sirius: document.getElementById('project-banner-sirius'),
       thread: document.getElementById('project-banner-thread'),
+      sisyphus: document.getElementById('project-banner-sisyphus'),
     };
     function clearBanners() {
       Object.values(banners).forEach(function(b) { if (b) b.classList.remove('active'); });
     }
+    // forest ambience per logo (root notes in Hz, a different warm key for each work)
+    const HUM_ROOTS = { sirius: 110.0, anka: 98.0, thread: 130.8, sisyphus: 116.5 };
     document.querySelectorAll('#project .project-logo').forEach(function(logo) {
       logo.addEventListener('mouseenter', function() {
+        var wrap = logo.closest('[data-banner]');
+        if (window.synthFX && wrap) window.synthFX.hum(HUM_ROOTS[wrap.dataset.banner] || 41.2);
         clearBanners();
         var key = logo.closest('[data-banner]') ? logo.closest('[data-banner]').dataset.banner : null;
         // find data-banner on logo itself or parent
@@ -3588,7 +4030,10 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
         while (el && !el.dataset.banner) el = el.parentElement;
         if (el && banners[el.dataset.banner]) banners[el.dataset.banner].classList.add('active');
       });
-      logo.addEventListener('mouseleave', clearBanners);
+      logo.addEventListener('mouseleave', function() {
+        clearBanners();
+        if (window.synthFX) window.synthFX.humStop();
+      });
     });
   })();
 
@@ -3604,39 +4049,6 @@ html.is-touch .detail-gallery-btn{ cursor: pointer; }
       });
       logo.addEventListener('mouseleave', reset);
     });
-  })();
-
-  // ===== Mobile: auto-cycle banners + logo scale =====
-  if (window.innerWidth <= 768) (function() {
-    const keys = ['anka', 'sirius', 'thread'];
-    const banners = {
-      anka:   document.getElementById('project-banner-anka'),
-      sirius: document.getElementById('project-banner-sirius'),
-      thread: document.getElementById('project-banner-thread'),
-    };
-    const logoWraps = {};
-    keys.forEach(function(k) {
-      var el = document.querySelector('#project [data-banner="' + k + '"] .project-logo');
-      if (el) logoWraps[k] = el;
-    });
-
-    var idx = 0;
-
-    function step() {
-      var activeKey = keys[idx];
-      // banners
-      keys.forEach(function(k) {
-        if (banners[k]) banners[k].classList.toggle('active', k === activeKey);
-      });
-      // logos
-      keys.forEach(function(k) {
-        if (logoWraps[k]) logoWraps[k].style.transform = k === activeKey ? 'scale(1.02)' : 'scale(0.98)';
-      });
-      idx = (idx + 1) % keys.length;
-    }
-
-    step();
-    setInterval(step, 1000);
   })();
 
   // default landing, then restore from hash if present
@@ -3723,13 +4135,94 @@ document.addEventListener('DOMContentLoaded', function(){
   const lbImg  = document.getElementById('photo-lightbox-img');
   const lbClose= document.getElementById('photo-lightbox-close');
 
-  function openLightbox(src) {
+  // Open: the backdrop fades dark while the picture grows out of the card that was clicked
+  // (the card hides meanwhile, as if lifted). Close: the picture shrinks back onto the card.
+  const DIM = 'rgba(0,0,0,0.5)', CLEAR = 'rgba(0,0,0,0)';
+  const OPEN_MS = 480, CLOSE_MS = 380;
+  const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let fromEl = null;        // the card the picture came from
+  let lbAnims = [];
+  let openRun = 0;
+
+  function stopLbAnims() { lbAnims.forEach((a) => a.cancel()); lbAnims = []; }
+  function restoreCard() { if (fromEl) fromEl.style.visibility = ''; }
+  function onScreen(r) { return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth; }
+  // translate/scale that place the picture (at rect `to`) over rect `from`
+  function flip(from, to) {
+    const s = from.width / (to.width || 1);
+    const dx = (from.left + from.width / 2) - (to.left + to.width / 2);
+    const dy = (from.top + from.height / 2) - (to.top + to.height / 2);
+    return { translate: dx + 'px ' + dy + 'px', scale: String(s) };
+  }
+
+  function openLightbox(src, sourceEl) {
+    stopLbAnims();
+    restoreCard();
+    const run = ++openRun;
+    fromEl = sourceEl || null;
     lbImg.src = src;
     lb.classList.add('open');
+    if (reduceMotion() || !lb.animate) return;
+    lbImg.style.opacity = '0';                         // until it is decoded and measured
+    lb.style.backgroundColor = CLEAR;
+    lbAnims.push(lb.animate([{ backgroundColor: CLEAR }, { backgroundColor: DIM }],
+      { duration: 380, easing: 'ease-out', fill: 'forwards' }));
+    lbAnims.push(lbClose.animate([{ opacity: 0 }, { opacity: 1 }],
+      { duration: 300, delay: 200, easing: 'ease-out', fill: 'backwards' }));
+    const start = () => {
+      if (run !== openRun) return;
+      lbImg.style.opacity = '';
+      const to = lbImg.getBoundingClientRect();
+      const from = fromEl ? fromEl.getBoundingClientRect() : null;
+      if (from && onScreen(from)) {
+        fromEl.style.visibility = 'hidden';
+        lbAnims.push(lbImg.animate([
+          Object.assign(flip(from, to), { opacity: 1 }),
+          { translate: '0 0', scale: '1', opacity: 1 }
+        ], { duration: OPEN_MS, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }));
+      } else {
+        lbAnims.push(lbImg.animate([{ opacity: 0, scale: '0.94' }, { opacity: 1, scale: '1' }],
+          { duration: 300, easing: 'ease-out' }));
+      }
+    };
+    // wait for the picture so its final size is known (cached images resolve at once;
+    // large sticker sheets may need longer, so keep waiting for load if it isn't sized yet)
+    const ready = lbImg.decode ? lbImg.decode().catch(() => {}) : Promise.resolve();
+    Promise.race([ready, new Promise((r) => setTimeout(r, 350))]).then(() => {
+      if (lbImg.complete && lbImg.naturalWidth) start();
+      else lbImg.addEventListener('load', start, { once: true });
+    });
   }
+
   function closeLightbox() {
-    lb.classList.remove('open');
-    lbImg.src = '';
+    if (!lb.classList.contains('open')) return;
+    const run = ++openRun;
+    const finish = () => {
+      if (run !== openRun) return;
+      stopLbAnims();
+      lb.classList.remove('open');
+      lb.style.backgroundColor = '';
+      lbImg.style.opacity = '';
+      lbImg.src = '';
+      restoreCard();
+      fromEl = null;
+    };
+    if (reduceMotion() || !lb.animate) { finish(); return; }
+    stopLbAnims();
+    const to = lbImg.getBoundingClientRect();
+    const from = fromEl ? fromEl.getBoundingClientRect() : null;
+    lbAnims.push(lb.animate([{ backgroundColor: DIM }, { backgroundColor: CLEAR }],
+      { duration: CLOSE_MS, easing: 'ease-in', fill: 'forwards' }));
+    lbAnims.push(lbClose.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }));
+    const back = (from && onScreen(from) && to.width)
+      ? lbImg.animate([
+          { translate: '0 0', scale: '1', opacity: 1 },
+          Object.assign(flip(from, to), { opacity: 1 })
+        ], { duration: CLOSE_MS, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' })
+      : lbImg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' });
+    lbAnims.push(back);
+    back.onfinish = finish;
+    setTimeout(finish, CLOSE_MS + 120);                // in case the animation is paused
   }
 
   document.addEventListener('click', function(e) {
@@ -3739,13 +4232,15 @@ document.addEventListener('DOMContentLoaded', function(){
     if (bannerItem) {
       e.stopPropagation();
       const userImg = bannerItem.querySelector('.banner-user-img');
-      if (userImg) openLightbox(userImg.src);
+      if (userImg) openLightbox(userImg.src, bannerItem);
       return;
     }
-    const img = e.target.closest('.md-photos-section img, .applied-px-img:not(.applied-hero)');
+    const img = e.target.closest('.md-photos-section img, .applied-px-img:not(.applied-hero), .assets-band img');
     if (img) {
       e.stopPropagation();
-      openLightbox(img.dataset.lightboxSrc || img.src);
+      // stickers: landscape sheet on desktop, portrait sheet on phones
+      const wide = window.innerWidth > 768;
+      openLightbox((wide && img.dataset.lightboxDesktop) || img.dataset.lightboxSrc || img.src, img);
     }
   }, true);
 
@@ -3766,6 +4261,409 @@ document.addEventListener('DOMContentLoaded', function(){
   </button>
   <img id="photo-lightbox-img" src="" alt="lightbox">
 </div>
+
+<script>
+/* ===== Experimental sounds: 808 / buzzer / radio =====
+   press   → 808 kick (pitch drops fast, gritty tail); deeper toward the bottom of the screen
+   release → 808 rimshot click
+   drag    → gated square-wave buzzer (pitch steps with y, gate speeds up with drag speed)
+             + shortwave radio static that retunes as you move, with telemetry chirps
+   cards   → window.synthFX: 808 toms climbing as cards land, swishes for dealt cards,
+             radio sweeps for the logo intro
+   Press M to mute / unmute (remembered). */
+(function () {
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+
+  var MASTER_LEVEL = 0.3;
+  var DRAG_START_PX = 4;
+  var PENTA = [0, 3, 5, 7, 10];
+
+  var ctx = null, master = null, noiseBuf = null, drive = null;
+  var muted = false;
+  try { muted = localStorage.getItem('synthMuted') === '1'; } catch (e) {}
+
+  function ensureAudio() {
+    if (!ctx) {
+      ctx = new AC();
+      var limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -14;
+      limiter.ratio.value = 10;
+      master = ctx.createGain();
+      master.gain.value = muted ? 0 : MASTER_LEVEL;
+      master.connect(limiter);
+      limiter.connect(ctx.destination);
+      // 1 s of white noise, looped for static
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      // soft saturation curve for 808 grit
+      drive = new Float32Array(1024);
+      for (var j = 0; j < 1024; j++) { var x = j / 511.5 - 1; drive[j] = Math.tanh(x * 2.4); }
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function live() { return ctx && ctx.state === 'running' && !muted; }
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+
+  // ---------- voices ----------
+  function kick808(t, base, decay, level) {
+    var o = ctx.createOscillator(), sh = ctx.createWaveShaper(), a = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(base * 3.4, t);
+    o.frequency.exponentialRampToValueAtTime(base, t + 0.07);
+    sh.curve = drive;
+    a.gain.setValueAtTime(0.0001, t);
+    a.gain.exponentialRampToValueAtTime(level, t + 0.003);
+    a.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    o.connect(sh); sh.connect(a); a.connect(master);
+    o.start(t); o.stop(t + decay + 0.05);
+  }
+  function tom808(t, freq, level) {
+    var o = ctx.createOscillator(), a = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(freq * 1.9, t);
+    o.frequency.exponentialRampToValueAtTime(freq, t + 0.035);
+    a.gain.setValueAtTime(0.0001, t);
+    a.gain.exponentialRampToValueAtTime(level, t + 0.003);
+    a.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    o.connect(a); a.connect(master);
+    o.start(t); o.stop(t + 0.26);
+  }
+  function rim808(t, level) {
+    var o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), bp = ctx.createBiquadFilter(), a = ctx.createGain();
+    o1.type = 'triangle'; o1.frequency.value = 1720;
+    o2.type = 'square'; o2.frequency.value = 455;
+    bp.type = 'bandpass'; bp.frequency.value = 2100; bp.Q.value = 3;
+    a.gain.setValueAtTime(level, t);
+    a.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
+    o1.connect(bp); o2.connect(bp); bp.connect(a); a.connect(master);
+    o1.start(t); o2.start(t); o1.stop(t + 0.05); o2.stop(t + 0.05);
+  }
+  function noiseBurst(t, dur, f0, f1, q, level) {
+    var n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), a = ctx.createGain();
+    n.buffer = noiseBuf;
+    bp.type = 'bandpass'; bp.Q.value = q;
+    bp.frequency.setValueAtTime(f0, t);
+    bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    a.gain.setValueAtTime(0.0001, t);
+    a.gain.exponentialRampToValueAtTime(level, t + dur * 0.3);
+    a.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    n.connect(bp); bp.connect(a); a.connect(master);
+    n.start(t, Math.random() * 0.5); n.stop(t + dur + 0.02);
+  }
+  function chirp(t, f0, f1, dur, level, type) {
+    var o = ctx.createOscillator(), a = ctx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    a.gain.setValueAtTime(0.0001, t);
+    a.gain.exponentialRampToValueAtTime(level, t + 0.004);
+    a.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(a); a.connect(master);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+
+  // ---------- drag: buzzer + radio ----------
+  var drag = null;
+  function buzzFreq(y) {                       // coarse steps, low at the bottom, high at the top
+    var steps = 12, h = 1 - clamp01(y / window.innerHeight);
+    var i = Math.min(steps - 1, Math.floor(h * steps));
+    var semis = PENTA[i % 5] + 12 * Math.floor(i / 5);
+    return 82.4 * Math.pow(2, semis / 12);     // from E2
+  }
+  function startDrag(x, y) {
+    var t = ctx.currentTime;
+    // buzzer: square → lowpass, chopped by a square LFO gate
+    var sq = ctx.createOscillator(), lp = ctx.createBiquadFilter(), gate = ctx.createGain();
+    var lfo = ctx.createOscillator(), lfoAmt = ctx.createGain(), bAmp = ctx.createGain();
+    sq.type = 'square'; sq.frequency.value = buzzFreq(y);
+    lp.type = 'lowpass'; lp.frequency.value = 2200; lp.Q.value = 2;
+    gate.gain.value = 0.5;
+    lfo.type = 'square'; lfo.frequency.value = 9;
+    lfoAmt.gain.value = 0.5;                   // gate swings 0..1
+    bAmp.gain.setValueAtTime(0.0001, t);
+    bAmp.gain.setTargetAtTime(0.09, t, 0.02);
+    lfo.connect(lfoAmt); lfoAmt.connect(gate.gain);
+    sq.connect(lp); lp.connect(gate); gate.connect(bAmp); bAmp.connect(master);
+    // radio static: looped noise through a narrow, wandering bandpass
+    var n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), rAmp = ctx.createGain();
+    n.buffer = noiseBuf; n.loop = true;
+    bp.type = 'bandpass'; bp.Q.value = 14; bp.frequency.value = 600 + clamp01(x / window.innerWidth) * 3000;
+    rAmp.gain.setValueAtTime(0.0001, t);
+    rAmp.gain.setTargetAtTime(0.05, t, 0.03);
+    n.connect(bp); bp.connect(rAmp); rAmp.connect(master);
+    [sq, lfo, n].forEach(function (s) { s.start(t); });
+    drag = { sq: sq, lfo: lfo, n: n, bp: bp, bAmp: bAmp, rAmp: rAmp, lastRetune: 0, travel: 0 };
+  }
+  function updateDrag(x, y, speed, moved) {
+    if (!drag) return;
+    var t = ctx.currentTime, energy = clamp01(speed / 2500);
+    drag.sq.frequency.setValueAtTime(buzzFreq(y), t);                 // steps, no glide: buzzer
+    drag.lfo.frequency.setTargetAtTime(6 + energy * 34, t, 0.05);     // faster chop when fast
+    drag.bAmp.gain.cancelScheduledValues(t);
+    drag.bAmp.gain.setTargetAtTime(0.07 + energy * 0.12, t, 0.03);
+    drag.bAmp.gain.setTargetAtTime(0.05, t + 0.15, 0.25);
+    drag.rAmp.gain.cancelScheduledValues(t);
+    drag.rAmp.gain.setTargetAtTime(0.03 + energy * 0.16, t, 0.03);
+    drag.rAmp.gain.setTargetAtTime(0.02, t + 0.15, 0.3);
+    // radio retunes in jumps (sample & hold), centred on x
+    if (t - drag.lastRetune > 0.07) {
+      drag.lastRetune = t;
+      var centre = 500 + clamp01(x / window.innerWidth) * 3200;
+      drag.bp.frequency.setValueAtTime(centre * (0.6 + Math.random() * 0.8), t);
+    }
+    // telemetry chirp every ~90px of travel
+    drag.travel += moved;
+    if (drag.travel > 90) {
+      drag.travel = 0;
+      var f = 900 + Math.random() * 2600;
+      chirp(t, f, f * (Math.random() < 0.5 ? 1.6 : 0.6), 0.05, 0.08, 'sine');
+    }
+  }
+  function stopDrag() {
+    if (!drag) return;
+    var t = ctx.currentTime, d = drag;
+    drag = null;
+    [d.bAmp.gain, d.rAmp.gain].forEach(function (g) { g.cancelScheduledValues(t); g.setTargetAtTime(0.0001, t, 0.05); });
+    [d.sq, d.lfo, d.n].forEach(function (s) { s.stop(t + 0.35); });
+  }
+
+  // ---------- pointer wiring (passive, capture: never interferes with the page's own handlers) ----------
+  var press = null;
+  window.addEventListener('pointerdown', function (e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    ensureAudio();
+    press = { id: e.pointerId, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, lt: e.timeStamp, speed: 0, dragging: false };
+    if (!muted) {
+      var depth = clamp01(e.clientY / window.innerHeight);           // lower on screen → deeper kick
+      kick808(ctx.currentTime, 62 - depth * 24, 0.45 + depth * 0.35, 0.8);
+    }
+  }, { capture: true, passive: true });
+
+  window.addEventListener('pointermove', function (e) {
+    if (!press || e.pointerId !== press.id || !ctx) return;
+    var dt = Math.max(1, e.timeStamp - press.lt);
+    var dist = Math.hypot(e.clientX - press.lx, e.clientY - press.ly);
+    press.speed = press.speed * 0.6 + (dist / dt * 1000) * 0.4;      // smoothed px/s
+    press.lx = e.clientX; press.ly = e.clientY; press.lt = e.timeStamp;
+    if (!press.dragging && Math.hypot(e.clientX - press.x0, e.clientY - press.y0) > DRAG_START_PX) {
+      press.dragging = true;
+      if (!muted) startDrag(e.clientX, e.clientY);
+    }
+    if (press.dragging) updateDrag(e.clientX, e.clientY, press.speed, dist);
+  }, { capture: true, passive: true });
+
+  function release(e) {
+    if (!press || (e && e.pointerId !== press.id)) return;
+    press = null;
+    if (!ctx) return;
+    stopDrag();
+    if (e && e.type === 'pointerup' && !muted) rim808(ctx.currentTime, 0.22);
+  }
+  window.addEventListener('pointerup', release, { capture: true, passive: true });
+  window.addEventListener('pointercancel', release, { capture: true, passive: true });
+  window.addEventListener('blur', function () { release(null); });
+
+  // M toggles sound (ignored while typing)
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'm' && e.key !== 'M') return;
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
+    muted = !muted;
+    try { localStorage.setItem('synthMuted', muted ? '1' : '0'); } catch (err) {}
+    if (ctx) master.gain.setTargetAtTime(muted ? 0 : MASTER_LEVEL, ctx.currentTime, 0.03);
+    if (muted) { stopDrag(); clearAll(); stopSlide(); if (humVoice) releaseHum(humVoice, 0.1); }
+  });
+
+  // ---------- card / intro sounds (called by the meitu works animations) ----------
+  var groups = {};
+  function later(group, ms, fn) {
+    var id = setTimeout(function () {
+      (groups[group] || []).splice((groups[group] || []).indexOf(id), 1);
+      if (live()) fn(ctx.currentTime);
+    }, Math.max(0, ms));
+    (groups[group] = groups[group] || []).push(id);
+  }
+  function clear(group) { (groups[group] || []).forEach(clearTimeout); groups[group] = []; }
+  function clearAll() { Object.keys(groups).forEach(clear); }
+
+  window.synthFX = {
+    clear: clear,
+    // a card rising into place: 808 tom, climbing a pentatonic scale card by card
+    cardLand: function (group, ms, index) {
+      later(group, ms, function (t) {
+        var semis = PENTA[index % 5] + 12 * (Math.floor(index / 5) % 3);
+        tom808(t, 98 * Math.pow(2, semis / 12), 0.32);
+      });
+    },
+    // a card dealt from the deck: swish out, rimshot when it lands
+    deal: function (group, ms, landMs) {
+      later(group, ms, function (t) { noiseBurst(t, 0.16, 900, 4200, 2.5, 0.22); });
+      later(group, landMs, function (t) { rim808(t, 0.2); tom808(t, 196, 0.12); });
+    },
+    // logo rising from below: radio sweep up, deep 808 when it settles
+    logoRise: function (group, ms, landMs) {
+      later(group, ms, function (t) {
+        var dur = Math.max(0.15, (landMs - ms) / 1000);
+        chirp(t, 70, 620, dur, 0.12, 'sawtooth');
+        noiseBurst(t, dur, 300, 3000, 6, 0.12);
+      });
+      later(group, landMs, function (t) { kick808(t, 44, 0.9, 0.85); });
+    },
+    // logo retracting to the top: falling buzzer chirp, rimshot when it docks
+    logoRetract: function (group, ms, landMs) {
+      later(group, ms, function (t) {
+        var dur = Math.max(0.15, (landMs - ms) / 1000);
+        chirp(t, 1400, 160, dur, 0.07, 'square');
+      });
+      later(group, landMs, function (t) { rim808(t, 0.24); });
+    },
+    // a header item sliding in: tiny telemetry blip
+    tick: function (group, ms, index) {
+      later(group, ms, function (t) { var f = 1800 + index * 260; chirp(t, f, f * 1.25, 0.04, 0.06, 'sine'); });
+    },
+    // graphic cards: friction static while cards slide (level 0..1 from their speed)
+    slide: function (level) {
+      if (!live()) { stopSlide(); return; }
+      if (level < 0.01) { if (slideVoice) fadeSlide(); return; }
+      var t = ctx.currentTime;
+      if (!slideVoice) {
+        var n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), a = ctx.createGain();
+        n.buffer = noiseBuf; n.loop = true;
+        bp.type = 'bandpass'; bp.Q.value = 5; bp.frequency.value = 500;
+        a.gain.value = 0.0001;
+        n.connect(bp); bp.connect(a); a.connect(master);
+        n.start(t, Math.random() * 0.5);
+        slideVoice = { n: n, bp: bp, a: a, stopTimer: 0 };
+      }
+      clearTimeout(slideVoice.stopTimer);
+      slideVoice.a.gain.setTargetAtTime(0.03 + level * 0.2, t, 0.03);
+      slideVoice.bp.frequency.setTargetAtTime(450 + level * 3200, t, 0.04);
+    },
+    // the hand touches a card: short buzzer beep, each card its own note
+    touch: function (index) {
+      if (!live()) return;
+      var semis = PENTA[index % 5] + 12 * (Math.floor(index / 5) % 3);
+      var f = 330 * Math.pow(2, semis / 12);
+      chirp(ctx.currentTime, f, f, 0.06, 0.06, 'square');
+    },
+    // motion logos: a soft, psychedelic-forest ambience while the cursor rests on a logo —
+    // a warm drifting pad, a breeze of filtered noise, and dew-drop / bird notes echoing
+    // through a woody space. One root note per logo.
+    hum: function (root) {
+      if (!live()) return;
+      var t = ctx.currentTime;
+      if (humVoice) releaseHum(humVoice, 0.9);           // crossfade from the previous logo
+      var all = [];
+      var out = ctx.createGain();
+      out.gain.setValueAtTime(0.0001, t);
+      out.gain.setTargetAtTime(0.2, t, 0.45);            // slow, soft swell in
+      out.connect(master);
+
+      // forest space: two crossed echoes with darkening feedback
+      var space = ctx.createGain(); space.gain.value = 0.55;
+      var dA = ctx.createDelay(1), dB = ctx.createDelay(1), fb = ctx.createGain(), dark = ctx.createBiquadFilter();
+      dA.delayTime.value = 0.31; dB.delayTime.value = 0.47;
+      fb.gain.value = 0.42; dark.type = 'lowpass'; dark.frequency.value = 2400;
+      space.connect(dA); dA.connect(dB); dB.connect(dark); dark.connect(fb); fb.connect(dA);
+      dA.connect(out); dB.connect(out);
+
+      // warm pad: root, fifth, ninth (+ a soft octave), each a slightly detuned pair
+      var padLp = ctx.createBiquadFilter();
+      padLp.type = 'lowpass'; padLp.frequency.value = 900; padLp.Q.value = 0.7;
+      padLp.connect(out); padLp.connect(space);
+      [[1, 0.22], [1.5, 0.14], [2.25, 0.08], [2, 0.1]].forEach(function (p, i) {
+        [0, 6].forEach(function (cents) {
+          var o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = i === 0 ? 'triangle' : 'sine';
+          o.frequency.value = root * p[0];
+          o.detune.value = cents + (i % 2 ? -3 : 3);
+          g.gain.value = p[1];
+          o.connect(g); g.connect(padLp);
+          all.push(o);
+        });
+      });
+      var sweep = ctx.createOscillator(), sweepAmt = ctx.createGain();   // filter breathing
+      sweep.frequency.value = 0.07; sweepAmt.gain.value = 420;
+      sweep.connect(sweepAmt); sweepAmt.connect(padLp.frequency);
+      all.push(sweep);
+
+      // breeze: soft noise, gently rising and falling
+      var wind = ctx.createBufferSource(), windLp = ctx.createBiquadFilter(), windAmp = ctx.createGain();
+      wind.buffer = noiseBuf; wind.loop = true;
+      windLp.type = 'lowpass'; windLp.frequency.value = 650;
+      windAmp.gain.value = 0.025;
+      var gust = ctx.createOscillator(), gustAmt = ctx.createGain();
+      gust.frequency.value = 0.11; gustAmt.gain.value = 0.02;
+      gust.connect(gustAmt); gustAmt.connect(windAmp.gain);
+      wind.connect(windLp); windLp.connect(windAmp); windAmp.connect(out);
+      all.push(wind, gust);
+
+      all.forEach(function (o) { o.start(t, o === wind ? Math.random() * 0.5 : undefined); });
+
+      // dew drops & distant birds: sparse high notes on the pentatonic scale, into the echoes
+      var sparkle = function () {
+        if (!live() || humVoice !== v) return;
+        var now = ctx.currentTime;
+        var semis = PENTA[Math.floor(Math.random() * 5)] + 12 * (Math.random() < 0.5 ? 0 : 1);
+        var f = root * 8 * Math.pow(2, semis / 12);
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(f, now);
+        if (Math.random() < 0.35) o.frequency.exponentialRampToValueAtTime(f * 1.5, now + 0.12);  // bird-like lift
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(0.035, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.1);
+        o.connect(g); g.connect(out); g.connect(space);
+        o.start(now); o.stop(now + 1.2);
+        v.timer = setTimeout(sparkle, 450 + Math.random() * 1100);
+      };
+      var v = { out: out, all: all, timer: 0, fb: fb };
+      humVoice = v;
+      v.timer = setTimeout(sparkle, 300 + Math.random() * 400);
+    },
+    humStop: function () { if (humVoice) releaseHum(humVoice, 1.2); },
+    // a card hits the edge of the window: 808 tom thud, rimshot on hard hits (strength 0..1)
+    knock: function (strength) {
+      if (!live()) return;
+      var t = ctx.currentTime;
+      tom808(t, 70 + strength * 50, 0.15 + strength * 0.3);
+      if (strength > 0.5) rim808(t, 0.08 + strength * 0.12);
+    }
+  };
+
+  var humVoice = null;
+  function releaseHum(v, secs) {
+    if (humVoice === v) humVoice = null;
+    clearTimeout(v.timer);
+    var t = ctx.currentTime;
+    v.out.gain.cancelScheduledValues(t);
+    v.out.gain.setTargetAtTime(0.0001, t, secs / 4);
+    v.all.forEach(function (o) { o.stop(t + secs + 0.1); });
+    // let the echo tail ring out, then cut the feedback loop so nothing keeps running
+    setTimeout(function () {
+      try { if (v.fb) v.fb.disconnect(); v.out.disconnect(); } catch (e) {}
+    }, (secs + 2.5) * 1000);
+  }
+
+  var slideVoice = null;
+  function fadeSlide() {
+    var v = slideVoice, t = ctx.currentTime;
+    v.a.gain.setTargetAtTime(0.0001, t, 0.08);
+    clearTimeout(v.stopTimer);
+    v.stopTimer = setTimeout(stopSlide, 500);
+  }
+  function stopSlide() {
+    if (!slideVoice) return;
+    var v = slideVoice;
+    slideVoice = null;
+    clearTimeout(v.stopTimer);
+    try { v.n.stop(); } catch (e) {}
+  }
+})();
+</script>
 
 </body>
 </html>
